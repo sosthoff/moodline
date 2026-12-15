@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moodline: your Liked Songs as an emotional history</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <section id="landing" class="screen">
+    <div class="landing-card">
+      <div class="brand big"><span class="logo"></span>Moodline</div>
+      <h1>Every song you liked was a feeling.</h1>
+      <p class="lede">Moodline reads your Spotify Liked Songs, places each one in the moment you saved it, and turns them into an emotional timeline. Songs you play more weigh more, and so do moods that came in waves.</p>
+
+      <div id="clientIdRow" class="field hidden">
+        <label for="clientId">Spotify app Client ID</label>
+        <input id="clientId" spellcheck="false" autocomplete="off" placeholder="From developer.spotify.com/dashboard">
+        <p class="small">Add this Redirect URI to that app: <code id="redirectUri"></code></p>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="useFeatures">
+        <span>Read moods from audio features (valence and energy) via <a href="https://reccobeats.com" target="_blank" rel="noopener">ReccoBeats</a>. This sends your liked track IDs to that service. When unchecked, moods are guessed from titles only and are much rougher.</span>
+      </label>
+
+      <div class="actions">
+        <button id="loginBtn" class="btn primary"><span class="sp-icon"></span>Log in with Spotify</button>
+        <button id="demoBtn" class="btn ghost">Try with demo data</button>
+      </div>
+      <p id="landingError" class="error hidden"></p>
+      <p class="small muted">Full playback needs Spotify Premium. Without it, Moodline uses Spotify's embed player.</p>
+    </div>
+  </section>
+
+  <section id="loading" class="screen hidden">
+    <div class="loader">
+      <div class="pulse"></div>
+      <ol id="steps"></ol>
+    </div>
+  </section>
+
+  <main id="app" class="hidden">
+    <header class="topbar">
+      <div class="brand"><span class="logo"></span>Moodline <span id="demoBadge" class="badge hidden">Demo data</span></div>
+      <div id="stats" class="stats"></div>
+      <div id="legend" class="legend"></div>
+      <div class="top-actions">
+        <button id="resetZoom" class="btn tiny ghost" title="Double-click the graph also resets">Reset view</button>
+        <button id="logoutBtn" class="btn tiny ghost">Log out</button>
+      </div>
+    </header>
+
+    <div class="stage">
+      <div id="graph"></div>
+      <aside id="dock" class="dock"></aside>
+      <div id="tip" class="tip hidden"></div>
+      <div id="soundToast" class="sound-toast hidden"><span class="eq"><i></i><i></i><i></i></span>Your browser holds sound until you click or press a key once. Click anywhere.</div>
+      <div class="hint">Hover a song to hear it · scroll to zoom · drag to pan · ← → high-impact songs · space pauses</div>
+    </div>
+
+    <footer class="nowbar">
+      <div id="nowArt" class="now-art"></div>
+      <div class="now-meta">
+        <div id="nowTitle" class="now-title">Nothing playing yet</div>
+        <div id="nowSub" class="now-sub"></div>
+      </div>
+      <div class="now-controls">
+        <button id="prevBtn" class="ctl" title="Newer high-impact song (←)">⟵</button>
+        <button id="playBtn" class="ctl big" title="Play / pause (space)">▶</button>
+        <button id="nextBtn" class="ctl" title="Older high-impact song (→)">⟶</button>
+      </div>
+      <div id="embedHost" class="embed-host"></div>
+      <div id="modeNote" class="mode-note"></div>
+    </footer>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
