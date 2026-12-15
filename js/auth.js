@@ -10,6 +10,8 @@ export const SCOPES = [
   'user-read-recently-played',  // recent plays -> listening weight
   'user-top-read',              // top tracks (4 weeks / 6 months / all time) -> listening weight
   'streaming',                  // Web Playback SDK (Premium)
+  'user-read-email',            // the Web Playback SDK refuses tokens without these two
+  'user-read-private',          //   ("Invalid token scopes"); the app reads neither
   'user-read-playback-state',
   'user-modify-playback-state',
 ].join(' ');
@@ -84,6 +86,7 @@ async function tokenRequest(body) {
 
 function store(tok, previous = {}) {
   const data = {
+    scopes: previous.scopes || SCOPES, // what this login was granted, to spot outdated logins
     access_token: tok.access_token,
     refresh_token: tok.refresh_token || previous.refresh_token,
     expires_at: Date.now() + (tok.expires_in || 3600) * 1000,
@@ -94,6 +97,8 @@ function store(tok, previous = {}) {
 
 const read = () => JSON.parse(localStorage.getItem(STORE) || 'null');
 export const isLoggedIn = () => !!read()?.refresh_token || !!read()?.access_token;
+/** A login made before the app asked for its current scopes has to be renewed once. */
+export const needsNewScopes = () => isLoggedIn() && read().scopes !== SCOPES;
 export function logout() { localStorage.removeItem(STORE); }
 
 let refreshing = null;

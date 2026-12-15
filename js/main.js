@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { login, logout, handleCallback, isLoggedIn, getAccessToken, getClientId, setClientId, redirectUri } from './auth.js';
+import { login, logout, handleCallback, isLoggedIn, needsNewScopes, getAccessToken, getClientId, setClientId, redirectUri } from './auth.js';
 import { fetchLikedSongs, fetchListeningSignals } from './spotify.js';
 import { buildModel, fetchAudioFeatures, eraContext, MOODS, MOOD_KEYS, moodColor } from './mood.js';
 import { EmotionGraph } from './graph.js';
@@ -298,6 +298,9 @@ if (new URLSearchParams(location.search).has('debug')) Object.defineProperty(win
   try {
     await handleCallback();
     if (new URLSearchParams(location.search).has('demo')) return runDemo();
+    // Logged in with an older set of scopes: renew straight away. Spotify only shows its consent
+    // screen again for the new scopes, then sends the visitor back here.
+    if (needsNewScopes() && getClientId()) { logout(); return login(); }
     if (isLoggedIn()) return await runLive();
     showLanding();
   } catch (e) {
