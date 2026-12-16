@@ -5,6 +5,7 @@ import { buildModel, fetchAudioFeatures, eraContext, MOODS, MOOD_KEYS, moodColor
 import { EmotionGraph } from './graph.js';
 import { Player } from './player.js';
 import { demoData } from './demo.js';
+import { MobileView, isPhone } from './mobile.js';
 
 // Spotify does not accept "localhost" redirect URIs; it wants the loopback IP.
 if (location.hostname === 'localhost') location.replace(location.href.replace('//localhost', '//127.0.0.1'));
@@ -14,7 +15,7 @@ const DAY = 864e5;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FEAT_PREF = 'moodline.useFeatures';
 
-let model, graph, player, current = null, started = false;
+let model, graph, player, mobile, current = null, started = false;
 
 // ---------- landing ----------
 function showLanding(error) {
@@ -92,6 +93,7 @@ async function runDemo() {
 
 // ---------- app ----------
 async function showApp({ demo }) {
+  if (isPhone()) return showPhone({ demo });
   document.body.classList.add('in-app');
   $('landing').classList.add('hidden');
   $('loading').classList.add('hidden');
@@ -124,6 +126,28 @@ async function showApp({ demo }) {
     demo: 'Demo mode: no audio, the graph follows along.',
     none: 'Playback unavailable in this browser.',
   }[mode];
+}
+
+// Phones get their own view: a reel of spells, then a vertical scroll-to-play timeline.
+async function showPhone({ demo }) {
+  document.body.classList.add('in-app', 'phone');
+  for (const id of ['landing', 'loading', 'app']) $(id).classList.add('hidden');
+  $('mobile').classList.remove('hidden');
+  player = new Player({ getToken: () => getAccessToken(), onTrack: onPlayerTrack, embedHost: null, demo });
+  mobile = new MobileView($('mobile'), {
+    model, cardHTML, demo,
+    onPlay: (t) => playTrack(t, { hover: true }),
+    onToggle: () => player.toggle(),
+    onLogout: () => { logout(); location.href = location.pathname; },
+    onUseSpotifyApp: async () => { if (await player.tryConnect()) { mobile.setMode(player); if (current) playTrack(current, { hover: true }); } },
+  });
+  player.embedHost = mobile.embedHost;
+  player.onPaused = (p) => mobile.setPaused(p);
+  player.onError = (e) => mobile.setNote(`Playback failed: ${e.message}`);
+  player.onNeedGesture = () => mobile.setNote('Tap anywhere to turn the sound on.');
+  player.onUnlocked = () => mobile.setMode(player);
+  await player.init({ preferConnect: true });
+  mobile.setMode(player);
 }
 
 function renderHeader() {
@@ -252,7 +276,7 @@ function playTrack(t, { hover = false } = {}) {
   started = true;
   player.play(t, queueAfter(t));
   setNow(t, false);
-  if (!hover) graph.focusTrack(t); // never pan the graph out from under the mouse
+  if (!hover) graph?.focusTrack(t); // never pan the graph out from under the mouse
 }
 function setNow(t, preview) {
   current = t;
@@ -262,11 +286,12 @@ function setNow(t, preview) {
   $('nowSub').innerHTML = `${esc(t.artists.join(', '))} · liked ${esc(ago(t.addedAt))}${t.mood ? ` · <span style="color:${moodColor(t)}">${MOODS[t.mood].label}</span>` : ''}${t.era ? ` · ${esc(t.era.label)}` : ''}`;
   $('playBtn').textContent = preview ? '▶' : '❚❚';
   if (document.body.classList.contains('ultrawide')) renderDock(t);
+  mobile?.setCurrent(t);
 }
 function onPlayerTrack({ id, paused }) {
   $('playBtn').textContent = paused ? '▶' : '❚❚';
   const t = model.tracks.find((x) => x.id === id);
-  if (t && t !== current) { setNow(t, false); graph.focusTrack(t); }
+  if (t && t !== current) { setNow(t, false); graph?.focusTrack(t); }
 }
 function stepSevere(dir) {
   const list = model.severe; // newest first

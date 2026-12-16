@@ -59,6 +59,19 @@ Spotify's Web API gives the date each song was liked, but no mood data and no pl
   highlighted. Every spell gets one first; the strongest spells then get a second (6–40 in total, spaced out).
 - **Burst weeks** = weeks with far more likes than usual, marked on the mood-mix strip.
 
+## On phones
+
+Narrow or touch screens get their own view:
+
+- **Spell reel** first: one full-screen card per spell, newest first. Swipe sideways; each card plays its defining song.
+- **Vertical timeline**: time runs down the screen (scroll down = back in time), mood runs across (heavy left,
+  bright right). Spells are coloured chapters with a pinned header. A needle across the screen plays whatever song
+  it rests on when scrolling stops, and scrolling snaps gently onto defining songs. Tap the bottom sheet for details.
+- **Playback** goes through the Spotify app on the phone when it is reachable (Spotify Connect: full songs, keeps
+  playing with the screen locked). Otherwise the in-browser player or the embed. "Use the Spotify app" opens the
+  app; on returning, Moodline switches playback over to it.
+- Installable to the home screen (web app manifest and icons).
+
 ## Playback
 
 With Spotify Premium, audio plays in the page through the Web Playback SDK, and Spotify continues

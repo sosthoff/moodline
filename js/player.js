@@ -23,8 +23,11 @@ export class Player {
     this.paused = true;
   }
 
-  async init() {
+  async init({ preferConnect = false } = {}) {
     if (this.mode === 'demo') return this.mode;
+    // On phones, play through the Spotify app when it is reachable (Spotify Connect): full
+    // quality, keeps playing with the screen locked, and needs no tap to start.
+    if (preferConnect && await this.tryConnect()) return this.mode;
     try { await this._initSdk(); this.mode = 'sdk'; }
     catch (e) {
       console.warn('Web Playback SDK unavailable, using embed player:', e.message);
@@ -32,6 +35,36 @@ export class Player {
       try { await this._initEmbed(); this.mode = 'embed'; } catch (e2) { console.warn(e2); this.mode = 'none'; }
     }
     return this.mode;
+  }
+
+  /** Switches to a Spotify app on this account (preferably this phone) if one is reachable. */
+  async tryConnect() {
+    try {
+      const { devices = [] } = (await api('/me/player/devices')) || {};
+      const usable = devices.filter((d) => !d.is_restricted && d.name !== 'Moodline');
+      const dev = usable.find((d) => d.is_active && d.type === 'Smartphone') || usable.find((d) => d.type === 'Smartphone') || usable.find((d) => d.is_active);
+      if (!dev) return false;
+      this.mode = 'connect';
+      this.deviceId = dev.id;
+      this.deviceName = dev.name;
+      this._pollConnect();
+      return true;
+    } catch (e) { console.warn('Spotify Connect unavailable', e); return false; }
+  }
+
+  /** Connect sends no events, so the page asks now and then what is playing. */
+  _pollConnect() {
+    clearInterval(this.poll);
+    this.poll = setInterval(async () => {
+      if (document.hidden || this.mode !== 'connect') return;
+      try {
+        const s = await api('/me/player');
+        if (!s?.item) return;
+        this.paused = !s.is_playing;
+        this.onPaused?.(this.paused);
+        this.onTrack?.({ id: s.item.linked_from?.id || s.item.id, uri: s.item.uri, paused: this.paused });
+      } catch { /* keep trying */ }
+    }, 5000);
   }
 
   _initSdk() {
@@ -88,6 +121,12 @@ export class Player {
       return api(`/me/player/play?device_id=${this.deviceId}`, { method: 'PUT', body: { uris } })
         .catch((e) => { console.warn(e); this.onError?.(e); });
     }
+    if (this.mode === 'connect') {
+      this.paused = false;
+      this.onTrack?.({ id: track.id, uri: track.uri, paused: false, optimistic: true });
+      return api(`/me/player/play?device_id=${this.deviceId}`, { method: 'PUT', body: { uris } })
+        .catch((e) => { console.warn(e); this.onError?.(e); });
+    }
     if (this.mode === 'embed') {
       if (!this.embed) {
         const el = document.createElement('div');
@@ -113,6 +152,11 @@ export class Player {
 
   toggle() {
     if (this.mode === 'sdk') return this.sdk.togglePlay();
+    if (this.mode === 'connect') {
+      this.paused = !this.paused;
+      this.onPaused?.(this.paused);
+      return api(`/me/player/${this.paused ? 'pause' : 'play'}?device_id=${this.deviceId}`, { method: 'PUT' }).catch((e) => console.warn(e));
+    }
     if (this.mode === 'embed') return this.embed?.togglePlay();
     this.paused = !this.paused;
     this.onPaused?.(this.paused);
