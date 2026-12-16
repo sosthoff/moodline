@@ -25,8 +25,10 @@ Click **Try with demo data** to see it without a Spotify login.
 
 The live site's Redirect URI is `https://moodline-9rj.pages.dev/`. For another host, register `https://your-domain/` too.
 
-**Going public:** while the Spotify app is in the Personal tier, only accounts added under *User Management*
-can log in. Opening it to everyone needs Spotify's Business tier (registered businesses only).
+**Who can use it:** while the Spotify app is in the Personal tier, only the owner plus up to 5 people added
+under *User Management* (full name + the exact email of their Spotify account) get data. Everyone else can
+authorize but then gets `403`, which Moodline explains on its start screen. Opening it to everyone needs
+Spotify's Business tier: a registered business, business verification and approval of the integration.
 
 ## Deploy
 

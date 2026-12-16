@@ -305,6 +305,11 @@ if (new URLSearchParams(location.search).has('debug')) Object.defineProperty(win
     showLanding();
   } catch (e) {
     console.error(e);
+    if (e.status === 403) {
+      // Personal-tier Spotify apps only serve the owner plus up to five people added by hand.
+      logout();
+      return showLanding('Spotify has not let you in yet. This Moodline runs as a personal Spotify app, so only people its owner has added can use it (Spotify allows five). Ask the person who sent you the link to add the email address of your Spotify account, exactly as it is in your Spotify settings, then log in again. Until then, try the demo.');
+    }
     showLanding(e.message || String(e));
   }
 })();
